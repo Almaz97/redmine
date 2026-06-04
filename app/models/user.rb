@@ -551,7 +551,8 @@ class User < Principal
   end
 
   def self.find_by_api_key(key)
-    Token.find_active_user('api', key)
+    max_age = Setting.rest_api_key_max_age.to_i
+    Token.find_active_user('api', key, max_age > 0 ? max_age : nil)
   end
 
   # Makes find_by_mail case-insensitive
