@@ -4,6 +4,12 @@
 <p><%= setting_check_box :rest_api_enabled %></p>
 
 <p><%= setting_check_box :jsonp_enabled %></p>
+
+<p>
+  <%= setting_select :rest_api_key_max_age, [[l(:label_disabled), 0]] +
+        [7, 30, 60, 90, 180, 365].collect{|days| [l('datetime.distance_in_words.x_days', :count => days), days.to_s]} %>
+  <em class="info"><%= l(:text_rest_api_key_max_age_info) %></em>
+</p>
 </div>
 
 <%= submit_tag l(:button_save) %>

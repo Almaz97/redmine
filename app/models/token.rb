@@ -36,7 +36,7 @@ class Token < ApplicationRecord
     end
   end
 
-  add_action :api,       max_instances: 1,  validity_time: nil
+  add_action :api,       max_instances: 1,  validity_time: Proc.new {(days = Setting.rest_api_key_max_age.to_i) > 0 ? days.days : nil}
   add_action :autologin, max_instances: 10, validity_time: Proc.new {Setting.autologin.to_i.days}
   add_action :feeds,     max_instances: 1,  validity_time: nil
   add_action :recovery,  max_instances: 1,  validity_time: Proc.new {Token.validity_time}

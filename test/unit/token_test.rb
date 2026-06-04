@@ -91,6 +91,31 @@ class TokenTest < ActiveSupport::TestCase
     end
   end
 
+  def test_destroy_expired_should_destroy_expired_api_tokens_when_max_age_is_set
+    Token.delete_all
+
+    # Expiration of api tokens is determined by Setting.rest_api_key_max_age
+    with_settings :rest_api_key_max_age => '30' do
+      Token.create!(:user_id => 2, :action => 'api', :created_on => 40.days.ago)
+      Token.create!(:user_id => 3, :action => 'api', :created_on => 10.days.ago)
+
+      assert_difference 'Token.count', -1 do
+        assert_equal 1, Token.destroy_expired
+      end
+    end
+  end
+
+  def test_api_token_should_be_expired_when_older_than_max_age
+    token = Token.create!(:user_id => 1, :action => 'api', :created_on => 40.days.ago)
+
+    with_settings :rest_api_key_max_age => '30' do
+      assert token.expired?
+    end
+    with_settings :rest_api_key_max_age => '0' do
+      assert_not token.expired?
+    end
+  end
+
   def test_find_active_user_should_return_user
     token = Token.create!(:user_id => 1, :action => 'api')
     assert_equal User.find(1), Token.find_active_user('api', token.value)
