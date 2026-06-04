@@ -97,6 +97,24 @@ class Redmine::ApiTest::AuthenticationTest < Redmine::ApiTest::Base
     assert_response :unauthorized
   end
 
+  def test_api_should_deny_auth_using_expired_api_key
+    user = User.generate!
+    token = Token.create!(:user => user, :action => 'api', :created_on => 40.days.ago)
+    with_settings :rest_api_key_max_age => '30' do
+      get "/users/current.xml", :headers => {'X-Redmine-API-Key' => token.value.to_s}
+      assert_response :unauthorized
+    end
+  end
+
+  def test_api_should_accept_auth_using_non_expired_api_key
+    user = User.generate!
+    token = Token.create!(:user => user, :action => 'api', :created_on => 10.days.ago)
+    with_settings :rest_api_key_max_age => '30' do
+      get "/users/current.xml", :headers => {'X-Redmine-API-Key' => token.value.to_s}
+      assert_response :ok
+    end
+  end
+
   def test_api_should_trigger_basic_http_auth_with_basic_authorization_header
     ApplicationController.any_instance.expects(:authenticate_with_http_basic).once
     get '/users/current.xml', :headers => credentials('jsmith')

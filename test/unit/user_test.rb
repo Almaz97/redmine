@@ -904,6 +904,39 @@ class UserTest < ActiveSupport::TestCase
     assert_equal user, User.find_by_api_key(token.value)
   end
 
+  test "#find_by_api_key should return nil if the key has expired" do
+    user = User.generate!
+    token = Token.create!(:action => 'api', :created_on => 40.days.ago)
+    user.api_token = token
+    user.save
+
+    with_settings :rest_api_key_max_age => '30' do
+      assert_nil User.find_by_api_key(token.value)
+    end
+  end
+
+  test "#find_by_api_key should return the user if the key has not expired" do
+    user = User.generate!
+    token = Token.create!(:action => 'api', :created_on => 10.days.ago)
+    user.api_token = token
+    user.save
+
+    with_settings :rest_api_key_max_age => '30' do
+      assert_equal user, User.find_by_api_key(token.value)
+    end
+  end
+
+  test "#find_by_api_key should ignore expiration when max age is disabled" do
+    user = User.generate!
+    token = Token.create!(:action => 'api', :created_on => 5.years.ago)
+    user.api_token = token
+    user.save
+
+    with_settings :rest_api_key_max_age => '0' do
+      assert_equal user, User.find_by_api_key(token.value)
+    end
+  end
+
   def test_default_admin_account_changed_should_return_false_if_account_was_not_changed
     user = User.find_by_login("admin")
     user.password = "admin"
